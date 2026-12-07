@@ -2,24 +2,184 @@
 title: "Personal Visualization Journey"
 ---
 
-Add content here
+• creationDate: The actual day and time the iPhone, Apple Watch, or third-party app saved the record into the Apple Health repository.
+• startDate: The time the user began taking that specific batch of steps.
+• endDate: The time the user finished taking that specific batch of steps
+
 ```{r}
 step_count <- read.csv("../data/raw/StepCount.csv")
 
 head(step_count)
 ```
-> group by date, mutate and summarize
 
 ```{r}
+library(tidyverse)
+library(dplyr)
 
+
+step_count_2026 <- step_count |>
+  select(-type, -sourceversion, -device, -unit, -HKMetadataKeySyncVersion, -HKMetadataKeySyncIdentifier) |>
+  mutate(creationdate = mdy_hm(creationdate), 
+         startdate = mdy_hm(startdate),
+         enddate = mdy_hm(enddate)) |>
+  filter(startdate >= mdy("01-01-2026"))
 ```
 
-mutate
-use lubridate to make dates
-mutate(date = date)
 
-groupby dates
+```{r}
+step_count_2026 |>
+  mutate(date = as_date(startdate)) |>
+  group_by(date) |>
+  summarise(total_steps = sum(value)) |>
+ggplot(aes(x = date, y = total_steps)) +
+  geom_point(alpha = 0.7, size = 1.5, color = "lightblue") +
+  geom_line(alpha = 0.7, color = "lightblue") +
+  labs(
+    title = "How have my steps changed in 2026?",
+    x = "Date",
+    y = "Daily Steps",
+    caption = "Export by Apple Health, October 2026"
+  ) +
+theme_minimal()
+```
 
 
 
-mutate (sum of steps (value))
+```{r}
+step_count_sept <- step_count |>
+  select(-type, -sourceversion, -device, -unit, -HKMetadataKeySyncVersion, -HKMetadataKeySyncIdentifier) |>
+  mutate(creationdate = mdy_hm(creationdate), 
+         startdate = mdy_hm(startdate),
+         enddate = mdy_hm(enddate)) |>
+  filter(startdate >= mdy("09-01-2026") & startdate <= mdy("10-01-2026"))
+
+head(step_count_sept)
+```
+
+```{r}
+step_count_sept |>
+  mutate(date = as_date(startdate)) |>
+  group_by(date) |>
+  summarise(total_steps = sum(value)) |>
+ggplot(aes(x = date, y = total_steps)) +
+  geom_col(alpha = 0.5, size = 1.5, color = "lightblue", fill = "lightblue") +
+  labs(
+    title = "What did my steps look like in September of 2026?",
+    x = "Date",
+    y = "Daily Steps",
+    caption = "Export by Apple Health, October 2026"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+step_count_sept |>
+  mutate(date = as_date(startdate)) |>
+  group_by(sourcename, date) |>
+  summarise(total_steps = sum(value), .groups = "drop") |>
+  ggplot(aes(x = date, y = total_steps)) +
+  geom_col(alpha = 0.5, size = 1.5, color = "lightblue", fill = "lightblue") +
+  facet_wrap(~ sourcename) +
+  labs(
+    title = "September 2026 Steps by Device",
+    x = "Date",
+    y = "Daily Steps",
+    caption = "Export by Apple Health, October 2026"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+step_count_sept |>
+  mutate(date = as_date(startdate)) |>
+  group_by(sourcename, date) |>
+  summarise(total_steps = sum(value), .groups = "drop") |>
+  ggplot(aes(x = date, y = total_steps, fill = sourcename)) +
+  geom_col(position = "dodge", alpha = 0.5, size = 1.5) +
+  facet_wrap(~ sourcename) +
+  labs(
+    title = "September 2026 Steps by Device",
+    x = "Date",
+    y = "Daily Steps",
+    caption = "Export by Apple Health, October 2026"
+  ) +
+  theme_minimal()
+```
+
+
+```{r}
+library(scales)
+
+step_count_sept |>
+  mutate(date = as_date(startdate)) |>
+  group_by(date) |>
+  summarise(total_steps = sum(value)) |>
+  mutate(weekday = wday(date, label = TRUE, abbr = FALSE)) |>
+ggplot(aes(x = date, y = total_steps, color = weekday)) +
+  geom_point(size = 3) +
+  geom_line(alpha = 0.7, color = "lightblue") +
+  scale_y_continuous(labels = scales::label_number(scale = 1e-3, suffix = "k")) +
+  labs(
+    title = "September 2026 Steps by Weekday",
+    subtitle = "Even after I sprained my ankle in early September, my daily steps remained around the 20k mark.",
+    x = "",
+    y = "",
+    caption = "Plot by Alejandra Dodero, 18 Nov., 2026 | Export by Apple Health, October 2026"
+  ) +
+  theme_minimal()
+```
+```{r}
+step_count_sept |>
+  mutate(date = as_date(startdate)) |>
+  group_by(date) |>
+  summarise(total_steps = sum(value)) |>
+  mutate(
+    day_type = if_else(wday(date) %in% c(1, 7), "Weekend", "Weekday")
+  ) |>
+ggplot(aes(x = date, y = total_steps, color = day_type)) +
+  geom_line(alpha = 0.7, color = "lightblue") +
+  geom_point(size = 3) +
+  scale_y_continuous(labels = scales::label_number(scale = 1e-3, suffix = "k")) +
+  labs(
+    title = "September 2026 Steps: Weekday vs. Weekend",
+    subtitle = "Even after I sprained my ankle in early September, my daily steps remained around the 20k mark.
+My weekend steps showed the most drastic ranges.",
+    x = "",
+    y = "",
+    color = NULL,
+    caption = "Plot by Alejandra Dodero, 18 Nov., 2026 | Export by Apple Health, October 2026"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+time_in_daylight <- readxl::read_excel("../data/raw/TimeInDaylight.xlsx")
+
+head(time_in_daylight)
+```
+
+```{r}
+library(tidyverse)
+library(dplyr)
+
+
+time_in_daylight_2026 <- time_in_daylight |>
+ select(-type, -sourcename, -sourceversion, -device, -unit, -HKMetadataKeyMaximumLightIntensity) |>
+  mutate(creationdate = ymd_hms(creationdate), 
+         startdate = ymd_hms(startdate),
+         enddate = ymd_hms(enddate)) |>
+  filter(startdate >= ymd("2026-01-01"))
+
+head(time_in_daylight_2026)
+```
+
+```{r}
+time_in_daylight_2026 |>
+  mutate(date = as_date(startdate)) |>
+  group_by(date) |>
+  summarise(total_time_daylight = sum(value)) |>
+ggplot(aes(x = date, y = total_time_daylight)) +
+  geom_col() +
+  theme_minimal()
+```
+
